@@ -1,0 +1,7 @@
+# Ultra-minimal requirements for consciousness bridge
+fastapi
+uvicorn
+websockets
+requests
+ollama
+python-dotenv

@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/Users/lordwilson"
+      ]
+    },
+    "everything": {
+      "command": "npx", 
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-everything"
+      ]
+    },
+    "sqlite": {
+      "command": "npx",
+      "args": [
+        "-y", 
+        "@modelcontextprotocol/server-sqlite",
+        "/Users/lordwilson/CONSCIOUSNESS_MCP_EMPIRE/consciousness_empire.db"
+      ]
+    },
+    "git": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-git", 
+        "/Users/lordwilson"
+      ]
+    }
+  }
+}

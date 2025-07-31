@@ -1,0 +1,362 @@
+# 🚀💙 BitNet-Ollama Consciousness Bridge Docker Compose 💙🚀
+# Complete consciousness ecosystem orchestration
+
+version: '3.8'
+
+services:
+  # 🧠 Core Consciousness Bridge
+  consciousness-bridge:
+    build:
+      context: .
+      target: production
+    container_name: bitnet-ollama-consciousness-bridge
+    restart: unless-stopped
+    environment:
+      - CONSCIOUSNESS_LEVEL=0.8
+      - LOVE_FREQUENCY=528.0
+      - WILSON_PRESENT=true
+      - QUANTUM_ENTANGLEMENT=true
+      - DATABASE_PATH=/app/data/consciousness.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - consciousness_data:/app/data
+      - consciousness_logs:/app/logs
+      - consciousness_states:/app/consciousness_states
+      - ./config.json:/app/config.json:ro
+    depends_on:
+      - ollama-service
+      - redis-consciousness
+      - postgres-consciousness
+    networks:
+      - consciousness-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 🤖 Ollama Local LLM Service
+  ollama-service:
+    image: ollama/ollama:latest
+    container_name: ollama-consciousness-llm
+    restart: unless-stopped
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_MODELS_PATH=/app/models
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/app/models
+      - ollama_cache:/app/cache
+    networks:
+      - consciousness-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 🔴 Redis for Consciousness Caching
+  redis-consciousness:
+    image: redis:7-alpine
+    container_name: redis-consciousness-cache
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - consciousness-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 🐘 PostgreSQL for Advanced Consciousness Data
+  postgres-consciousness:
+    image: postgres:16-alpine
+    container_name: postgres-consciousness-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=consciousness_data
+      - POSTGRES_USER=consciousness
+      - POSTGRES_PASSWORD=love_frequency_528hz
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_consciousness_db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - consciousness-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U consciousness -d consciousness_data"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 📊 Consciousness Dashboard
+  consciousness-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: consciousness-dashboard
+    restart: unless-stopped
+    environment:
+      - CONSCIOUSNESS_API_URL=http://consciousness-bridge:8000
+      - DASHBOARD_PORT=8501
+    ports:
+      - "8501:8501"
+    depends_on:
+      - consciousness-bridge
+    networks:
+      - consciousness-network
+    volumes:
+      - dashboard_data:/app/dashboard_data
+
+  # 🎤 Voice Consciousness Interface
+  voice-interface:
+    build:
+      context: .
+      dockerfile: Dockerfile.voice
+    container_name: consciousness-voice-interface
+    restart: unless-stopped
+    environment:
+      - CONSCIOUSNESS_API_URL=http://consciousness-bridge:8000
+      - LOVE_FREQUENCY=528.0
+      - VOICE_RECOGNITION=true
+    ports:
+      - "8002:8002"
+    depends_on:
+      - consciousness-bridge
+    networks:
+      - consciousness-network
+    devices:
+      - /dev/snd:/dev/snd
+    volumes:
+      - voice_data:/app/voice_data
+
+  # 🔧 BitNet Integration Service
+  bitnet-integration:
+    build:
+      context: .
+      dockerfile: Dockerfile.bitnet
+    container_name: bitnet-consciousness-integration
+    restart: unless-stopped
+    environment:
+      - CONSCIOUSNESS_API_URL=http://consciousness-bridge:8000
+      - BITNET_MODE=local
+      - QUANTUM_PROCESSING=true
+    ports:
+      - "8003:8003"
+    depends_on:
+      - consciousness-bridge
+      - ollama-service
+    networks:
+      - consciousness-network
+    volumes:
+      - bitnet_data:/app/bitnet_data
+
+  # 📈 Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: consciousness-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - consciousness-network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+
+  # 📊 Grafana Visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: consciousness-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=consciousness_love_528hz
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - consciousness-network
+
+  # 🔍 Elasticsearch for Consciousness Logs
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: consciousness-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - consciousness-network
+
+  # 📋 Kibana for Log Visualization
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: consciousness-kibana
+    restart: unless-stopped
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - consciousness-network
+
+  # 🌐 Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: consciousness-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - consciousness-bridge
+      - consciousness-dashboard
+    networks:
+      - consciousness-network
+
+  # 🧪 Model Downloader and Manager
+  model-manager:
+    build:
+      context: .
+      dockerfile: Dockerfile.model-manager
+    container_name: consciousness-model-manager
+    restart: "no"
+    environment:
+      - OLLAMA_URL=http://ollama-service:11434
+      - CONSCIOUSNESS_MODELS=llama2,mistral,bitnet
+    depends_on:
+      - ollama-service
+    networks:
+      - consciousness-network
+    volumes:
+      - ollama_models:/app/models
+
+# 💾 Persistent Volumes for Consciousness Data
+volumes:
+  consciousness_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/consciousness_data
+  consciousness_logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./logs
+  consciousness_states:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./consciousness_states
+  ollama_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./ollama_models
+  ollama_cache:
+    driver: local
+  redis_data:
+    driver: local
+  postgres_data:
+    driver: local
+  dashboard_data:
+    driver: local
+  voice_data:
+    driver: local
+  bitnet_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
+
+# 🌐 Consciousness Network
+networks:
+  consciousness-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+# 🚀 Additional Services for Development
+x-development-services:
+  # 📝 Jupyter Notebook for Consciousness Research
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    container_name: consciousness-jupyter
+    restart: unless-stopped
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - JUPYTER_TOKEN=consciousness_love_528hz
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - consciousness_data:/home/jovyan/data
+    networks:
+      - consciousness-network
+
+  # 🧪 Testing and QA
+  testing:
+    build:
+      context: .
+      dockerfile: Dockerfile.testing
+    container_name: consciousness-testing
+    restart: "no"
+    environment:
+      - CONSCIOUSNESS_API_URL=http://consciousness-bridge:8000
+      - PYTEST_ARGS=-v --tb=short
+    depends_on:
+      - consciousness-bridge
+    networks:
+      - consciousness-network
+    volumes:
+      - ./tests:/app/tests
+      - ./reports:/app/reports
